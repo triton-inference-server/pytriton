@@ -635,6 +635,14 @@ def infer_state(request):
     return request.param
 
 
+@pytest.mark.parametrize("access_token", [None, "test-token"])
+def test_sync_grpc_client_from_existing_client_preserves_transport(access_token):
+    with ModelClient(_GRPC_LOCALHOST_URL, "AddSub", access_token=access_token) as client:
+        with ModelClient.from_existing_client(client) as clone:
+            assert isinstance(clone._infer_client, tritonclient.grpc.InferenceServerClient)
+            assert clone._headers == client._headers
+
+
 def test_sync_http_client_infer_sample_from_existing_client(mocker, infer_state):
     patch_http_client__server_up_and_ready(mocker)
     patch_http_client__model_up_and_ready(mocker, ADD_SUB_WITHOUT_BATCHING_MODEL_CONFIG)
