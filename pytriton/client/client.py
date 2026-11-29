@@ -205,10 +205,12 @@ class BaseModelClient:
             kwargs["model_config"] = existing_client._model_config
             kwargs["ensure_model_is_ready"] = False
             headers = getattr(existing_client, "_headers", None)
-            kwargs["access_token"] = extract_access_token_from_headers(headers)
+            access_token = extract_access_token_from_headers(headers)
+            if access_token is not None:
+                kwargs["access_token"] = access_token
 
         new_client = cls(
-            url=existing_client._url,
+            url=existing_client._triton_url.with_scheme,
             model_name=existing_client._model_name,
             model_version=existing_client._model_version,
             init_timeout_s=existing_client._init_timeout_s,
