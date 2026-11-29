@@ -14,9 +14,12 @@
 from typing import Iterable
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
 
 from pytriton.exceptions import PyTritonInvalidOperationError
+from pytriton.model_config import ModelConfig
+from pytriton.model_config.common import ModelWarmup, WarmupInput
 from pytriton.models.manager import ModelManager
 
 
@@ -93,3 +96,26 @@ def test_clean_call_clean_on_each_model_and_remove_models_from_registry_when_mod
     assert model2.clean.called is True
 
     assert _match_length(model_manager.models, 0) is True
+
+
+@pytest.mark.parametrize(("batching", "batch_size"), [(False, 1), (True, 1), (True, 2)])
+def test_warmup_shapes_follow_model_batching(batching, batch_size):
+    warmup = ModelWarmup(
+        name="zeros",
+        batch_size=batch_size,
+        inputs={
+            "matrix": WarmupInput(dtype=np.float32, shape=(2, 3), zero_data=True),
+            "scalar": WarmupInput(dtype=np.int32, shape=(), zero_data=True),
+        },
+        count=1,
+    )
+    infer = Mock()
+    model = Mock(config=ModelConfig(batching=batching, model_warmup=[warmup]), infer_functions=[infer])
+    ModelManager(triton_url="")._perform_warmup(model)
+
+    infer.assert_called_once()
+    (request,) = infer.call_args[0][0]
+    batch_shape = (batch_size,) if batching else ()
+    assert request["matrix"].shape == batch_shape + (2, 3)
+    assert isinstance(request["scalar"], np.ndarray)
+    assert request["scalar"].shape == batch_shape

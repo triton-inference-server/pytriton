@@ -208,6 +208,8 @@ class ModelManager:
 
                     try:
                         # Call inference function with Request interface
+                        if not model.config.batching:
+                            warmup_data = {name: value.squeeze(axis=0) for name, value in warmup_data.items()}
                         request = Request(data=warmup_data)
                         infer_function([request])
                         LOGGER.debug("Warmup request %d completed successfully for inference function %d", j + 1, i)
