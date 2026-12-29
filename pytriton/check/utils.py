@@ -300,8 +300,7 @@ def get_current_container_version():
 
 def verify_docker_image_in_readme_same_as_tested(readme_path, image_name_with_version):
     """Verify that the docker image is the same as described in the readme file."""
-    image_name, _image_version = image_name_with_version.split(":")
-    framework_name = image_name.split("/")[-1]
+    framework_name, _image_version = image_name_with_version.rsplit("/", 1)[-1].split(":")
     readme_payload = pathlib.Path(readme_path).read_text()
     match_iterator = re.finditer(
         rf"(?P<container_registry>[\w/.\-:]+)/{framework_name}:(?P<image_version_with_python_version>[\w.-]+)",
